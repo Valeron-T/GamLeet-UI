@@ -6,12 +6,14 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Separator } from "@/components/ui/separator"
-import { IconMail, IconBrandDiscord, IconBrandSlack, IconBrandWhatsapp, IconPlug, IconSettings, IconShieldCheck, IconCode, IconBrandLeetcode } from "@tabler/icons-react"
+import { IconMail, IconBrandDiscord, IconBrandSlack, IconBrandWhatsapp, IconPlug, IconSettings, IconShieldCheck, IconCode, IconBrandLeetcode, IconRefresh, IconExternalLink, IconClock } from "@tabler/icons-react"
 import { useStats } from "@/contexts/StatsContext.tsx"
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
+import { format } from "date-fns"
 import { LeetCodeModal } from "@/components/LeetCodeModal.tsx"
 import { ZerodhaModal } from "@/components/ZerodhaModal.tsx"
 import { disconnectZerodha, disconnectLeetCode, updateEmailPreferences } from "@/api/dashboard"
+import { syncLeetCodeHistory, syncLeetCodeSubmissions, fetchLeetCodeSubmissions, LeetCodeSubmission } from "@/api/problems"
 import { toast } from "sonner"
 import { IconCurrencyRupee } from "@tabler/icons-react"
 
@@ -19,6 +21,63 @@ export default function Integrations() {
     const { stats, refreshStats } = useStats();
     const [isLeetCodeModalOpen, setIsLeetCodeModalOpen] = useState(false);
     const [isZerodhaModalOpen, setIsZerodhaModalOpen] = useState(false);
+    const [isSyncing, setIsSyncing] = useState(false);
+    const [isLoadingSubmissions, setIsLoadingSubmissions] = useState(false);
+    const [leetcodeSubmissions, setLeetcodeSubmissions] = useState<LeetCodeSubmission[]>([]);
+
+    const handleSyncHistory = async () => {
+        setIsSyncing(true);
+        try {
+            const result = await syncLeetCodeHistory();
+            if (result.synced > 0) {
+                toast.success(`Synced ${result.synced} problems`, {
+                    description: result.skipped > 0 ? `${result.skipped} already tracked, ${result.unmatched} not in database` : undefined,
+                });
+                await refreshStats();
+            } else if (result.skipped > 0) {
+                toast.info("All problems already synced", {
+                    description: `${result.skipped} problems were already tracked`,
+                });
+            } else {
+                toast.info("No solved problems found on LeetCode");
+            }
+
+            await loadLeetCodeSubmissions();
+        } catch (e) {
+            toast.error("Failed to sync LeetCode history");
+            console.error(e);
+        } finally {
+            setIsSyncing(false);
+        }
+    };
+
+    const loadLeetCodeSubmissions = useCallback(async () => {
+        if (!stats?.leetcode_connected) {
+            setLeetcodeSubmissions([]);
+            return;
+        }
+
+        setIsLoadingSubmissions(true);
+        try {
+            try {
+                await syncLeetCodeSubmissions();
+            } catch (syncError) {
+                console.warn("Submission sync failed, using cached records", syncError);
+            }
+
+            const result = await fetchLeetCodeSubmissions(100, format(new Date(), "yyyy-MM"));
+            setLeetcodeSubmissions(result.submissions || []);
+        } catch (e) {
+            console.error(e);
+            toast.error("Failed to load LeetCode submissions");
+        } finally {
+            setIsLoadingSubmissions(false);
+        }
+    }, [stats?.leetcode_connected, stats?.leetcode_username]);
+
+    useEffect(() => {
+        loadLeetCodeSubmissions();
+    }, [loadLeetCodeSubmissions]);
 
     const handleToggle = async (id: string, checked: boolean) => {
         try {
@@ -151,10 +210,122 @@ export default function Integrations() {
                                     onConfigure={() => {
                                         if (item.id === "leetcode") setIsLeetCodeModalOpen(true);
                                     }}
+                                    onSync={item.id === "leetcode" && stats?.leetcode_connected ? handleSyncHistory : undefined}
+                                    isSyncing={item.id === "leetcode" ? isSyncing : false}
                                     onToggle={(checked) => handleToggle(item.id, checked)}
                                 />
                             ))}
                         </div>
+                    </div>
+
+                    <div className="space-y-6">
+                        <div className="flex items-center gap-3">
+                            <IconBrandLeetcode size={20} className="text-muted-foreground" />
+                            <h2 className="text-sm font-black uppercase tracking-widest text-muted-foreground">LeetCode Submissions</h2>
+                            <Separator className="flex-1 opacity-50" />
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-8 text-[10px] font-black uppercase tracking-widest"
+                                onClick={loadLeetCodeSubmissions}
+                                disabled={isLoadingSubmissions || !stats?.leetcode_connected}
+                            >
+                                {isLoadingSubmissions ? "Refreshing..." : "Refresh"}
+                            </Button>
+                        </div>
+
+                        <Card className="border-border/50 bg-card/50 overflow-hidden">
+                            <CardHeader className="pb-3">
+                                <CardTitle className="text-lg font-bold">Recent solves pulled from LeetCode</CardTitle>
+                                <CardDescription>
+                                    Shows raw submissions directly from LeetCode, including problems that aren't part of GamLeet's curated set.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-3">
+                                {!stats?.leetcode_connected ? (
+                                    <div className="rounded-2xl border border-dashed border-border/60 bg-muted/20 p-5 text-sm text-muted-foreground">
+                                        Connect LeetCode to see your recent submissions here.
+                                    </div>
+                                ) : isLoadingSubmissions ? (
+                                    <div className="space-y-3">
+                                        {[0, 1, 2].map((idx) => (
+                                            <div key={idx} className="flex items-center justify-between rounded-2xl border border-border/50 bg-muted/10 p-4">
+                                                <div className="space-y-2">
+                                                    <div className="h-4 w-48 rounded bg-muted/60" />
+                                                    <div className="h-3 w-32 rounded bg-muted/40" />
+                                                </div>
+                                                <div className="h-8 w-24 rounded bg-muted/40" />
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : leetcodeSubmissions.length ? (
+                                    <div className="space-y-3">
+                                        {leetcodeSubmissions.map((submission) => {
+                                            const when = submission.timestamp ? new Date(submission.timestamp * 1000).toLocaleString(undefined, {
+                                                month: "short",
+                                                day: "numeric",
+                                                hour: "2-digit",
+                                                minute: "2-digit",
+                                            }) : "Just now";
+                                            const isAccepted = (submission.status || "").toLowerCase() === "accepted";
+                                            return (
+                                                <div
+                                                    key={submission.id || `${submission.slug}-${submission.timestamp}`}
+                                                    className="flex flex-col gap-3 rounded-2xl border border-border/50 bg-muted/10 p-4 md:flex-row md:items-center md:justify-between"
+                                                >
+                                                    <div className="space-y-1">
+                                                        <div className="flex flex-wrap items-center gap-2">
+                                                            <span className="font-bold text-foreground">{submission.title || submission.slug || "Untitled problem"}</span>
+                                                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-widest ${isAccepted ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20" : "bg-amber-500/10 text-amber-500 border border-amber-500/20"}`}>
+                                                                {submission.status || "Unknown"}
+                                                            </span>
+                                                            {submission.gamleet_synced ? (
+                                                                <span className="rounded-full border border-sky-500/20 bg-sky-500/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-sky-500">
+                                                                    Synced{submission.sync_source ? ` · ${submission.sync_source}` : ""}
+                                                                </span>
+                                                            ) : (
+                                                                <span className="rounded-full border border-border/60 bg-background/60 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                                                                    Direct from LeetCode
+                                                                </span>
+                                                            )}
+                                                            {!submission.in_database && (
+                                                                <span className="rounded-full border border-dashed border-border/60 bg-background/40 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                                                                    Not in GamLeet
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                                                            <span className="inline-flex items-center gap-1">
+                                                                <IconClock size={12} />
+                                                                {when}
+                                                            </span>
+                                                            {submission.slug && (
+                                                                <span className="font-mono">/{submission.slug}</span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+
+                                                    {submission.url && (
+                                                        <Button
+                                                            variant="outline"
+                                                            size="sm"
+                                                            className="h-8 text-[10px] font-black uppercase tracking-widest"
+                                                            onClick={() => window.open(submission.url || undefined, "_blank")}
+                                                        >
+                                                            Open <IconExternalLink size={14} className="ml-1" />
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                ) : (
+                                    <div className="rounded-2xl border border-dashed border-border/60 bg-muted/20 p-5 text-sm text-muted-foreground">
+                                        No recent submissions found on LeetCode.
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
                     </div>
 
                     {/* Trading Platforms */}
@@ -229,7 +400,7 @@ export default function Integrations() {
     )
 }
 
-function IntegrationCard({ item, onConfigure, onLogin, onToggle }: { item: any, onConfigure?: () => void, onLogin?: () => void, onToggle?: (checked: boolean) => void }) {
+function IntegrationCard({ item, onConfigure, onLogin, onSync, isSyncing, onToggle }: { item: any, onConfigure?: () => void, onLogin?: () => void, onSync?: () => void, isSyncing?: boolean, onToggle?: (checked: boolean) => void }) {
     const isConnected = item.status === "connected";
     const [localChecked, setLocalChecked] = useState(isConnected);
     const [isPending, setIsPending] = useState(false);
@@ -287,6 +458,22 @@ function IntegrationCard({ item, onConfigure, onLogin, onToggle }: { item: any, 
                             <span className="text-xs font-bold text-emerald-500 tracking-wider uppercase">Active</span>
                         </div>
                         <div className="flex items-center gap-2">
+                            {onSync && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 text-[10px] font-black uppercase tracking-widest"
+                                    onClick={onSync}
+                                    disabled={isSyncing}
+                                >
+                                    {isSyncing ? (
+                                        <IconRefresh size={14} className="animate-spin mr-1" />
+                                    ) : (
+                                        <IconRefresh size={14} className="mr-1" />
+                                    )}
+                                    {isSyncing ? "Syncing..." : "Sync History"}
+                                </Button>
+                            )}
                             {onConfigure && (
                                 <Button
                                     variant="ghost"

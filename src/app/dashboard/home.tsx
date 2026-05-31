@@ -15,8 +15,10 @@ import { fetchDailyQuestions, DailyQuestionsResponse, syncUserProgress } from "@
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { toast } from "sonner";
 import { useStats } from "@/contexts/StatsContext";
+import { useAuth } from "@/contexts/AuthContext";
 
 import { TourGuide } from "@/components/walkthrough/tour-guide";
+import { ActivityGraphModal } from "@/components/ActivityGraphModal";
 
 function TaskQuestionSkeleton() {
   return (
@@ -44,15 +46,33 @@ export default function Home() {
   }
 
   const { stats, refreshStats } = useStats()
+  const { isLoading: authLoading, isAuthenticated } = useAuth()
   const totalDuration = 3600 * 8
   const [dailyData, setDailyData] = useState<DailyQuestionsResponse | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
 
   useEffect(() => {
+    if (authLoading) return;
+    if (!isAuthenticated) {
+      setDailyData(null);
+      return;
+    }
+
+    let cancelled = false;
+
     fetchDailyQuestions()
-      .then(setDailyData)
-      .catch(console.error);
-  }, []);
+      .then((data) => {
+        if (!cancelled) setDailyData(data);
+      })
+      .catch((error) => {
+        if (!cancelled) console.error(error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, isAuthenticated]);
 
   const handleSync = async () => {
     setSyncing(true);
@@ -183,7 +203,7 @@ export default function Home() {
                           </div>
                         </div>
                       </div>
-                      <div className="grid grid-cols-3 gap-3">
+                      <div className="grid grid-cols-4 gap-3">
                         <button
                           className={`flex flex-col items-center justify-center p-4 rounded-xl border border-border/50 bg-muted/10 hover:bg-muted/20 hover:border-border transition-all group ${syncing ? 'opacity-50 cursor-not-allowed' : ''}`}
                           onClick={handleSync}
@@ -232,12 +252,21 @@ export default function Home() {
                             {dailyData?.daily_problem?.status === 'completed' ? 'Done' : 'Daily'}
                           </span>
                         </button>
+
+                        <button
+                          className="flex flex-col items-center justify-center p-4 rounded-xl border border-border/50 bg-muted/10 hover:bg-muted/20 hover:border-border transition-all group"
+                          onClick={() => setIsShareModalOpen(true)}
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mb-2 text-muted-foreground group-hover:text-emerald-400 transition-colors"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" /></svg>
+                          <span className="text-[10px] uppercase font-black tracking-widest text-muted-foreground group-hover:text-emerald-400 transition-colors">Share</span>
+                        </button>
                       </div>
                     </CardContent>
                   </Card>
                 </div>
 
               </div>
+              <ActivityGraphModal isOpen={isShareModalOpen} onClose={() => setIsShareModalOpen(false)} />
               {/* <div className="px-4 lg:px-6">
                 <ChartAreaInteractive />
               </div> */}
