@@ -139,15 +139,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            {/* <SidebarMenuButton
-              asChild
-              className="data-[slot=sidebar-menu-button]:!p-1.5"
-            > */}
-            <div className="flex flex-row pointer-events-none">
-              <img src="/images/gameleet_icon.png" alt="GamLeet Logo" className="h-8 w-auto" />
-              <h1 className="text-base font-semibold pl-2 self-center">GamLeet</h1>
+            <div className="flex items-center justify-between px-2 py-1.5">
+              <div className="flex items-center gap-2.5">
+                <img src="/images/gameleet_icon.png" alt="GamLeet Logo" className="h-6 w-auto" />
+                <span className="text-sm font-semibold tracking-tight text-foreground">GamLeet</span>
+              </div>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                v1.0
+              </span>
             </div>
-            {/* </SidebarMenuButton> */}
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>

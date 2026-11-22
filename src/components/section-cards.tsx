@@ -1,27 +1,15 @@
 import { IconTrendingUp, IconAlertTriangle } from "@tabler/icons-react"
 import { useStats } from "@/contexts/StatsContext"
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card.tsx"
-
 import { Skeleton } from "@/components/ui/skeleton.tsx"
 
 function SectionCardSkeleton() {
   return (
-    <Card className="@container/card bg-gradient-to-br from-card to-card/30 border-border/50 shadow-xl">
-      <CardHeader className="pb-2">
-        <Skeleton className="h-3 w-24 mb-2" />
-        <Skeleton className="h-8 w-32" />
-      </CardHeader>
-      <CardFooter className="flex-col items-start gap-1 pb-6">
-        <Skeleton className="h-3 w-full" />
-        <Skeleton className="h-3 w-3/4" />
-      </CardFooter>
-    </Card>
+    <div className="p-5 flex flex-col gap-3">
+      <Skeleton className="h-3 w-24" />
+      <Skeleton className="h-7 w-28" />
+      <Skeleton className="h-3 w-full" />
+      <Skeleton className="h-3 w-3/4" />
+    </div>
   )
 }
 
@@ -242,10 +230,12 @@ export function SectionCards() {
 
   if (loading || !stats) {
     return (
-      <div className="grid grid-cols-1 gap-6 px-4 lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
-        {[...Array(4)].map((_, i) => (
-          <SectionCardSkeleton key={i} />
-        ))}
+      <div className="px-4 lg:px-6">
+        <div className="grid grid-cols-1 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 border border-border rounded-md bg-card divide-y @xl/main:divide-y-0 @xl/main:divide-x divide-border">
+          {[...Array(4)].map((_, i) => (
+            <SectionCardSkeleton key={i} />
+          ))}
+        </div>
       </div>
     )
   }
@@ -255,83 +245,98 @@ export function SectionCards() {
   const solvedStmt = getStatement(problems_solved_statements, stats.problems_solved);
 
   return (
-    <div className="grid grid-cols-1 gap-6 px-4 lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
-      <Card id="stat-lives" className="@container/card bg-gradient-to-br from-card to-card/30 border-border/50 shadow-xl transition-all duration-300 hover:border-destructive/20 group">
-        <CardHeader className="pb-2">
-          <CardDescription className="text-[10px] uppercase font-black tracking-widest text-muted-foreground group-hover:text-destructive transition-colors">Lifetime Losses</CardDescription>
-          <CardTitle className="text-3xl font-black font-mono tracking-tighter tabular-nums text-destructive">
-            Rs {stats.lifetime_loss}
-          </CardTitle>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1 pb-6">
-          <div className="line-clamp-1 text-[11px] font-bold uppercase tracking-tight text-foreground/80">
-            {lossStmt.main}
+    <div className="px-4 lg:px-6">
+      <div className="grid grid-cols-1 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 border border-border rounded-md bg-card divide-y @xl/main:divide-y-0 @xl/main:divide-x divide-border">
+        <div id="stat-lives" className="p-5 flex flex-col justify-between gap-3">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Lifetime Losses
+            </div>
+            <div className="mt-1.5 font-mono text-2xl font-semibold tracking-tight tabular-nums text-[var(--syntax-danger)]">
+              Rs {stats.lifetime_loss}
+            </div>
           </div>
-          <div className="text-[10px] text-muted-foreground italic leading-tight">
-            {lossStmt.sub}
+          <div className="space-y-0.5">
+            <div className="text-xs font-medium text-foreground line-clamp-1">
+              {lossStmt.main}
+            </div>
+            <div className="text-xs text-muted-foreground leading-snug">
+              {lossStmt.sub}
+            </div>
           </div>
-        </CardFooter>
-      </Card>
+        </div>
 
-      <Card id="stat-streak" className="@container/card bg-gradient-to-br from-card to-card/30 border-border/50 shadow-xl transition-all duration-300 hover:border-primary/20 group">
-        <CardHeader className="pb-2">
-          <CardDescription className="text-[10px] uppercase font-black tracking-widest text-muted-foreground group-hover:text-primary transition-colors">Current Streak</CardDescription>
-          <CardTitle className="text-3xl font-black font-mono tracking-tighter tabular-nums">
-            {stats.current_streak} <span className="text-sm uppercase opacity-50">{stats.current_streak === 1 ? 'Day' : 'Days'}</span>
-          </CardTitle>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1 pb-6">
-          <div className="line-clamp-1 text-[11px] font-bold uppercase tracking-tight text-foreground/80">
-            {streakStmt.main}
+        <div id="stat-streak" className="p-5 flex flex-col justify-between gap-3">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Current Streak
+            </div>
+            <div className="mt-1.5 font-mono text-2xl font-semibold tracking-tight tabular-nums text-foreground">
+              {stats.current_streak}{" "}
+              <span className="text-xs font-normal text-muted-foreground">
+                {stats.current_streak === 1 ? "day" : "days"}
+              </span>
+            </div>
           </div>
-          <div className="text-[10px] text-muted-foreground italic leading-tight">
-            {streakStmt.sub}
+          <div className="space-y-0.5">
+            <div className="text-xs font-medium text-foreground line-clamp-1">
+              {streakStmt.main}
+            </div>
+            <div className="text-xs text-muted-foreground leading-snug">
+              {streakStmt.sub}
+            </div>
           </div>
-        </CardFooter>
-      </Card>
+        </div>
 
-      <Card id="stat-solved" className="@container/card bg-gradient-to-br from-card to-card/30 border-border/50 shadow-xl transition-all duration-300 hover:border-emerald-500/20 group">
-        <CardHeader className="pb-2">
-          <CardDescription className="text-[10px] uppercase font-black tracking-widest text-muted-foreground group-hover:text-emerald-500 transition-colors">Problems Solved</CardDescription>
-          <CardTitle className="text-3xl font-black font-mono tracking-tighter tabular-nums text-emerald-500">
-            {stats.problems_solved}
-          </CardTitle>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1 pb-6">
-          <div className="line-clamp-1 text-[11px] font-bold uppercase tracking-tight text-foreground/80">
-            {solvedStmt.main}
+        <div id="stat-solved" className="p-5 flex flex-col justify-between gap-3">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Problems Solved
+            </div>
+            <div className="mt-1.5 font-mono text-2xl font-semibold tracking-tight tabular-nums text-[var(--syntax-success)]">
+              {stats.problems_solved}
+            </div>
           </div>
-          <div className="text-[10px] text-muted-foreground italic leading-tight">
-            {solvedStmt.sub}
+          <div className="space-y-0.5">
+            <div className="text-xs font-medium text-foreground line-clamp-1">
+              {solvedStmt.main}
+            </div>
+            <div className="text-xs text-muted-foreground leading-snug">
+              {solvedStmt.sub}
+            </div>
           </div>
-        </CardFooter>
-      </Card>
+        </div>
 
-      <Card id="stat-balance" className="@container/card bg-gradient-to-br from-card to-card/30 border-border/50 shadow-xl transition-all duration-300 hover:border-amber-500/20 group">
-        <CardHeader className="pb-2">
-          <CardDescription className="text-[10px] uppercase font-black tracking-widest text-muted-foreground group-hover:text-amber-500 transition-colors">Available Balance</CardDescription>
-          <CardTitle className="text-3xl font-black font-mono tracking-tighter tabular-nums text-amber-500">
-            Rs {stats.available_balance}
-          </CardTitle>
-        </CardHeader>
-        <CardFooter className="flex-col items-start gap-1 pb-6">
-          <div className="line-clamp-1 text-[11px] font-bold uppercase tracking-tight text-foreground/80 flex items-center gap-1.5">
-            Wealth Status
-            {stats.zerodha_error ? (
-              <IconAlertTriangle className="size-3 text-destructive" />
-            ) : (
-              <IconTrendingUp className="size-3 text-emerald-500" />
-            )}
+        <div id="stat-balance" className="p-5 flex flex-col justify-between gap-3">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                Available Balance
+              </span>
+              {stats.zerodha_error ? (
+                <IconAlertTriangle className="size-3.5 text-[var(--syntax-danger)]" />
+              ) : (
+                <IconTrendingUp className="size-3.5 text-[var(--syntax-success)]" />
+              )}
+            </div>
+            <div className="mt-1.5 font-mono text-2xl font-semibold tracking-tight tabular-nums text-[var(--syntax-warning)]">
+              Rs {stats.available_balance}
+            </div>
           </div>
-          <div className="text-[10px] text-muted-foreground italic leading-tight">
-            {stats.zerodha_error
-              ? `Error: ${stats.zerodha_error.includes("Token") ? "Session Expired" : "Connect Failed"}`
-              : stats.available_balance < 100
-                ? "Might afford you one chai during inflation."
-                : "Finally, some real money!"}
+          <div className="space-y-0.5">
+            <div className="text-xs font-medium text-foreground">
+              Zerodha Margin
+            </div>
+            <div className="text-xs text-muted-foreground leading-snug">
+              {stats.zerodha_error
+                ? `Error: ${stats.zerodha_error.includes("Token") ? "Session Expired" : "Connect Failed"}`
+                : stats.available_balance < 100
+                  ? "Might afford you one chai during inflation."
+                  : "Finally, some real money!"}
+            </div>
           </div>
-        </CardFooter>
-      </Card>
+        </div>
+      </div>
     </div>
   )
 }
