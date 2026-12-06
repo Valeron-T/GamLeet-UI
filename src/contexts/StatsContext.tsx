@@ -29,7 +29,7 @@ interface UserStats {
 interface StatsContextType {
     stats: UserStats | null;
     loading: boolean;
-    error: any;
+    error: Error | null;
     refreshStats: () => Promise<UserStats>;
 }
 
@@ -40,7 +40,7 @@ import { useAuth } from "./AuthContext";
 export function StatsProvider({ children }: { children: React.ReactNode }) {
     const [stats, setStats] = useState<UserStats | null>(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<any>(null);
+    const [error, setError] = useState<Error | null>(null);
     const { isAuthenticated } = useAuth();
 
     const refreshStats = useCallback(async () => {
@@ -50,7 +50,7 @@ export function StatsProvider({ children }: { children: React.ReactNode }) {
             setError(null);
             return data;
         } catch (err) {
-            setError(err);
+            setError(err instanceof Error ? err : new Error(String(err)));
             throw err;
         } finally {
             setLoading(false);
