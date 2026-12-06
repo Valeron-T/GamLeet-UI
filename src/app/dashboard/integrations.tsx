@@ -17,6 +17,16 @@ import {
 } from "@tabler/icons-react"
 import { useStats } from "@/contexts/StatsContext.tsx"
 import { useState, useEffect, useCallback } from "react"
+
+interface IntegrationItem {
+  id: string
+  name: string
+  type: string
+  description: string
+  details: string
+  icon: React.ReactNode
+  status?: string
+}
 import { format } from "date-fns"
 import { LeetCodeModal } from "@/components/LeetCodeModal.tsx"
 import { ZerodhaModal } from "@/components/ZerodhaModal.tsx"
@@ -403,7 +413,7 @@ function IntegrationCard({
   isSyncing,
   onToggle,
 }: {
-  item: any
+  item: IntegrationItem
   onConfigure?: () => void
   onLogin?: () => void
   onSync?: () => void

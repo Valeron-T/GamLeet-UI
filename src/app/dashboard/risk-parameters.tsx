@@ -52,7 +52,11 @@ const DIFFICULTY_OPTIONS = [
 export default function RiskParameters() {
   const { stats, refreshStats } = useStats()
   const [difficulty, setDifficulty] = useState("")
-  const [margins, setMargins] = useState<any>(null)
+  interface KiteMargins {
+  equity?: { available?: { live_balance?: number } }
+}
+
+const [margins, setMargins] = useState<KiteMargins | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
 
