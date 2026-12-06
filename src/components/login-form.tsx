@@ -6,7 +6,7 @@ import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
 import { loginDev, loginWithGoogle } from "@/api/auth"
 import { useAuth } from "@/contexts/AuthContext"
-import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google"
+import { GoogleOAuthProvider, GoogleLogin, type CredentialResponse } from "@react-oauth/google"
 import { toast } from "sonner"
 
 export function LoginForm({
@@ -43,7 +43,8 @@ export function LoginForm({
     }
   }
 
-  const handleGoogleSuccess = async (credentialResponse: any) => {
+  const handleGoogleSuccess = async (credentialResponse: CredentialResponse) => {
+    if (!credentialResponse.credential) return
     try {
       await loginWithGoogle(credentialResponse.credential)
       await refreshAuth()
