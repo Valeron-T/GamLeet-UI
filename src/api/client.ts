@@ -25,12 +25,10 @@ async function handleResponse(response: Response) {
 
 export async function apiFetch(path: string, options: RequestInit = {}) {
     const baseUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
-    const storedXapiKey = localStorage.getItem('x_api_key') || import.meta.env.VITE_API_KEY!;
 
     const response = await fetch(`${baseUrl}${path}`, {
         ...options,
         headers: {
-            "X-API-KEY": storedXapiKey,
             ...options.headers,
         },
         credentials: "include",
