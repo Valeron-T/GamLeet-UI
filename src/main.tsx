@@ -5,7 +5,7 @@ import { BrowserRouter, Routes, Route } from "react-router";
 import { ThemeProvider } from './components/theme-provider.tsx';
 import { StatsProvider } from './contexts/StatsContext';
 import { AuthProvider } from './contexts/AuthContext';
-import { LoginForm } from './components/login-form.tsx';
+import LoginPage from './app/login.tsx';
 
 import { Suspense, lazy } from 'react';
 
@@ -34,7 +34,7 @@ createRoot(document.getElementById('root')!).render(
         <StatsProvider>
           <BrowserRouter>
             <Routes>
-              <Route path="/" element={<LoginForm />} />
+              <Route path="/" element={<LoginPage />} />
               <Route path="/dashboard" element={
                 <Suspense fallback={<LoadingScreen />}>
                   <Home />

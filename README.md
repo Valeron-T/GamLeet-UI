@@ -15,6 +15,17 @@
 
 ---
 
+## 📸 Screenshots
+
+<!-- TODO: replace these placeholder paths with real screenshots -->
+| Dashboard | Daily Problems | Power-up Store |
+| --- | --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Daily problems](docs/screenshots/problems.png) | ![Power-up store](docs/screenshots/store.png) |
+
+Live at [gamleet.valeron.me](https://gamleet.valeron.me).
+
+---
+
 ## 🛠️ Tech Stack
 
 - **Framework**: React 18 + Vite
@@ -32,7 +43,7 @@
 ### Prerequisites
 
 - Node.js (v18+)
-- The **GamLeet Backend** running (usually on port `8000`)
+- The **GamLeet Backend** running (usually on port `8000`) — [Valeron-T/GamLeet](https://github.com/Valeron-T/GamLeet)
 
 ### Installation
 
